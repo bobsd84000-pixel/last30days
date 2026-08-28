@@ -1,6 +1,12 @@
 import { AuthService } from '../src/services/AuthService';
 
 describe('AuthService', () => {
+  // Le store est un Map au niveau module: sans reset, un beforeEach qui
+  // réenregistre le même email lève USER_EXISTS au deuxième cas.
+  beforeEach(() => {
+    AuthService.reset();
+  });
+
   describe('register', () => {
     it('should register a new user', async () => {
       const result = await AuthService.register({
@@ -14,44 +20,31 @@ describe('AuthService', () => {
       expect(result).toHaveProperty('refreshToken');
     });
 
-    it('should reject duplicate email', async () => {
-      await AuthService.register({
-        email: 'dup@example.com',
-        password: 'password123',
-      });
+    it('should give distinct ids to users registered back to back', async () => {
+      const first = await AuthService.register({ email: 'a@example.com', password: 'password123' });
+      const second = await AuthService.register({ email: 'b@example.com', password: 'password123' });
 
-      try {
-        await AuthService.register({
-          email: 'dup@example.com',
-          password: 'password456',
-        });
-        fail('Should have thrown');
-      } catch (error: any) {
-        expect(error.code).toBe('USER_EXISTS');
-        expect(error.statusCode).toBe(409);
-      }
+      expect(first.id).not.toBe(second.id);
+    });
+
+    it('should reject duplicate email', async () => {
+      await AuthService.register({ email: 'dup@example.com', password: 'password123' });
+
+      await expect(
+        AuthService.register({ email: 'dup@example.com', password: 'password456' }),
+      ).rejects.toMatchObject({ code: 'USER_EXISTS', statusCode: 409 });
     });
 
     it('should reject missing email', async () => {
-      try {
-        await AuthService.register({
-          email: '',
-          password: 'password123',
-        });
-        fail('Should have thrown');
-      } catch (error: any) {
-        expect(error.code).toBe('INVALID_INPUT');
-        expect(error.statusCode).toBe(400);
-      }
+      await expect(
+        AuthService.register({ email: '', password: 'password123' }),
+      ).rejects.toMatchObject({ code: 'INVALID_INPUT', statusCode: 400 });
     });
   });
 
   describe('login', () => {
     beforeEach(async () => {
-      await AuthService.register({
-        email: 'user@example.com',
-        password: 'password123',
-      });
+      await AuthService.register({ email: 'user@example.com', password: 'password123' });
     });
 
     it('should login with correct credentials', async () => {
@@ -65,29 +58,29 @@ describe('AuthService', () => {
     });
 
     it('should reject wrong password', async () => {
-      try {
-        await AuthService.login({
-          email: 'user@example.com',
-          password: 'wrongpassword',
-        });
-        fail('Should have thrown');
-      } catch (error: any) {
-        expect(error.code).toBe('INVALID_PASSWORD');
-        expect(error.statusCode).toBe(401);
-      }
+      await expect(
+        AuthService.login({ email: 'user@example.com', password: 'wrongpassword' }),
+      ).rejects.toMatchObject({ code: 'INVALID_CREDENTIALS', statusCode: 401 });
     });
 
     it('should reject non-existent user', async () => {
-      try {
-        await AuthService.login({
-          email: 'nonexistent@example.com',
-          password: 'password123',
-        });
-        fail('Should have thrown');
-      } catch (error: any) {
-        expect(error.code).toBe('USER_NOT_FOUND');
-        expect(error.statusCode).toBe(401);
-      }
+      await expect(
+        AuthService.login({ email: 'nonexistent@example.com', password: 'password123' }),
+      ).rejects.toMatchObject({ code: 'INVALID_CREDENTIALS', statusCode: 401 });
+    });
+
+    it('should not let the error reveal whether the account exists', async () => {
+      const known = await AuthService.login({
+        email: 'user@example.com',
+        password: 'wrongpassword',
+      }).catch((error) => error);
+
+      const unknown = await AuthService.login({
+        email: 'nobody@example.com',
+        password: 'wrongpassword',
+      }).catch((error) => error);
+
+      expect(known).toEqual(unknown);
     });
   });
 
@@ -99,17 +92,33 @@ describe('AuthService', () => {
       });
 
       const payload = AuthService.verifyAccessToken(accessToken);
+
       expect(payload).toHaveProperty('userId');
       expect(payload).toHaveProperty('email', 'verify@example.com');
     });
 
     it('should reject invalid token', () => {
+      expect.assertions(2);
+
       try {
         AuthService.verifyAccessToken('invalid.token.here');
-        fail('Should have thrown');
       } catch (error: any) {
         expect(error.code).toBe('INVALID_TOKEN');
         expect(error.statusCode).toBe(401);
+      }
+    });
+
+    it('should reject an access token presented as a refresh token', async () => {
+      expect.assertions(1);
+      const { accessToken } = await AuthService.register({
+        email: 'mix@example.com',
+        password: 'password123',
+      });
+
+      try {
+        AuthService.verifyRefreshToken(accessToken);
+      } catch (error: any) {
+        expect(error.code).toBe('INVALID_REFRESH_TOKEN');
       }
     });
   });

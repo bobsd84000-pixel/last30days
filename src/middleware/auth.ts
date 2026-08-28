@@ -1,5 +1,6 @@
 import { Request, Response, NextFunction } from 'express';
 import { AuthService } from '../services/AuthService';
+import logger from '../config/logger';
 import { IJWTPayload } from '../types';
 
 declare global {
@@ -48,7 +49,15 @@ export const errorHandler = (
 ) => {
   const statusCode = err.statusCode || 500;
   const code = err.code || 'INTERNAL_ERROR';
-  const message = err.message || 'Internal server error';
+
+  // Une erreur non prévue porte souvent un message interne (chemin, requête SQL,
+  // trace). On ne renvoie tel quel que les erreurs que l'on a nous-mêmes levées.
+  const isExpected = typeof err.statusCode === 'number' && err.statusCode < 500;
+  const message = isExpected ? err.message : 'Internal server error';
+
+  if (!isExpected) {
+    logger.error('Unhandled error', { code, error: err instanceof Error ? err.stack : err });
+  }
 
   res.status(statusCode).json({
     error: {

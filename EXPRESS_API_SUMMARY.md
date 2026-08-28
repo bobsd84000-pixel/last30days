@@ -209,8 +209,8 @@ npm start                # Run production build
 
 ---
 
-**Status**: ✅ **COMPLETE & PRODUCTION READY**  
+**Status**: code complete; **`npm install` has never run in this environment** (registry blocked), so build, full test run and coverage are unverified.  
 **Complexity**: Medium (5-6h build + 3-4h tests = ~9-10h total)  
-**Coverage**: Service-layer unit tests (70%+ threshold)  
+**Coverage**: threshold set to 70%; never measured.  
 **Security**: Bcrypt passwords, JWT tokens, input validation, CORS  
 **Documentation**: Swagger API docs + detailed README  

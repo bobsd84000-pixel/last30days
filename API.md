@@ -166,7 +166,8 @@ __tests__/
 
 ## 🧪 Test Coverage
 
-Current coverage target: **70%+** (configurable in `jest.config.js`)
+Coverage threshold: **70%+**, enforced by `jest.config.js`. Not yet measured — see
+`EXPRESS_API_SUMMARY.md` for what has actually been verified.
 
 Run tests with coverage:
 ```bash
@@ -223,8 +224,8 @@ All errors return JSON with this structure:
 Common error codes:
 - `INVALID_INPUT` — Missing or invalid required fields
 - `USER_EXISTS` — Email already registered
-- `USER_NOT_FOUND` — Login: user doesn't exist
-- `INVALID_PASSWORD` — Login: wrong password
+- `INVALID_CREDENTIALS` — Login: unknown email **or** wrong password. Deliberately
+  identical in both cases: distinct codes would let a caller enumerate accounts.
 - `INVALID_TOKEN` — JWT verification failed
 - `NO_TOKEN` — Missing authorization header
 - `NOT_FOUND` — Resource doesn't exist

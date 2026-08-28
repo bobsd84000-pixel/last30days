@@ -17,10 +17,10 @@ Production-ready REST API with JWT authentication, démontrant les meilleures pr
 - ✅ Isolation des données utilisateur
 - ✅ Gestion d'erreurs structurée
 
-### 2. Tests (16 tests)
+### 2. Tests
 - ✅ 8 tests AuthService (register, login, tokens)
 - ✅ 8 tests TodoService (CRUD, isolation)
-- ✅ Coverage 70%+
+- ⚠️ Couverture: seuil à 70%, jamais mesurée (npm bloqué)
 
 ### 3. Documentation
 - ✅ Swagger/OpenAPI 3.0 à `/api-docs`
@@ -48,7 +48,7 @@ Production-ready REST API with JWT authentication, démontrant les meilleures pr
 | Commits | 2 |
 | Endpoints API | 8 |
 | Tests unitaires | 16 |
-| Couverture | 70%+ |
+| Couverture | seuil 70%, non mesurée |
 
 ## 🔗 PR Details
 
@@ -96,7 +96,7 @@ src/
 ├── types/           ✅ Interfaces TypeScript
 └── index.ts         ✅ Express app
 
-__tests__/           ✅ 16 unit tests
+__tests__/           16 tests unitaires
 public/              ✅ Landing page HTML
 Dockerfile           ✅ Production image
 docker-compose.yml   ✅ Dev environment
